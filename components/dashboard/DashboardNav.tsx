@@ -13,6 +13,7 @@ const items = [
   { href: "/dashboard/anasayfa", label: "Anasayfa", icon: "home" },
   { href: "/dashboard/iletisim", label: "İletişim", icon: "phone" },
   { href: "/dashboard/talepler", label: "Talepler", icon: "mail" },
+  { href: "/dashboard/surumler", label: "Sürümler", icon: "versions" },
 ] as const;
 
 export function DashboardNav() {
@@ -92,6 +93,12 @@ function NavIcon({ name }: { name: (typeof items)[number]["icon"] }) {
           <path d="M5 10h3.4L14 6.4v11.2L8.4 14H5z" />
           <path d="M16.2 9.2a3.4 3.4 0 0 1 0 5.6" />
           <path d="M7.4 14.2v2.4" />
+        </>
+      ) : null}
+      {name === "versions" ? (
+        <>
+          <path d="M4.5 12.2 12 7.4l7.5 4.8L12 17z" />
+          <path d="M4.5 15.4 12 20.2l7.5-4.8" />
         </>
       ) : null}
       {name === "mail" ? (
