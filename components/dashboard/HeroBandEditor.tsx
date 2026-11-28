@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { type HeroCopy, type HeroPanelContent, type HeroPanelId } from "@/lib/heroBand";
+import { clientImageProblem, uploadFailureText } from "@/lib/imageRules";
 
 const languages: { id: keyof Pick<HeroPanelContent, "tr" | "en" | "ar">; code: string; label: string }[] = [
   { id: "tr", code: "TR", label: "Türkçe" },
@@ -30,6 +31,11 @@ export function HeroBandEditor({ initialPanels }: { initialPanels: HeroPanelCont
 
   async function replaceImage(id: HeroPanelId, file: File | undefined) {
     if (!file) return;
+    const problem = clientImageProblem(file);
+    if (problem) {
+      setMessage({ tone: "error", text: problem });
+      return;
+    }
     setUploading(id);
     setMessage(null);
     try {
@@ -39,7 +45,7 @@ export function HeroBandEditor({ initialPanels }: { initialPanels: HeroPanelCont
       const response = await fetch("/api/hero-band/image", { method: "POST", body });
       const payload = await response.json().catch(() => null);
       if (!response.ok || !payload?.image) {
-        setMessage({ tone: "error", text: payload?.error || "Görsel değiştirilemedi." });
+        setMessage({ tone: "error", text: uploadFailureText(response.status, payload) });
         return;
       }
       setPanels((current) => current.map((panel) => (panel.id === id ? { ...panel, image: payload.image } : panel)));
@@ -48,7 +54,7 @@ export function HeroBandEditor({ initialPanels }: { initialPanels: HeroPanelCont
         text: "Görsel değişti. Önceki dosya sistemden silindi. Sitede renksiz hali CSS filtresiyle oluşur.",
       });
     } catch {
-      setMessage({ tone: "error", text: "Görsel yüklenemedi." });
+      setMessage({ tone: "error", text: "Bağlantı kurulamadı. Görsel sunucuya ulaşmadı." });
     } finally {
       setUploading(null);
     }

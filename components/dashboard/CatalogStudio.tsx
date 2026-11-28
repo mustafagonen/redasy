@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { CategoryGlyph } from "@/components/CategoryGlyph";
 import { categoryIcons } from "@/lib/categoryIcons";
+import { clientImageProblem, uploadFailureText } from "@/lib/imageRules";
 import {
   MAX_CATEGORIES,
   MAX_DEPTH,
@@ -272,12 +273,17 @@ export function CatalogStudio({ initial }: { initial: Catalog }) {
     try {
       const uploaded: string[] = [];
       for (const file of list) {
+        const problem = clientImageProblem(file);
+        if (problem) {
+          setMessage({ tone: "error", text: problem });
+          break;
+        }
         const form = new FormData();
         form.set("file", file);
         const response = await fetch("/api/catalog/image", { method: "POST", body: form });
         const body = await response.json().catch(() => null);
         if (!response.ok || !body?.image) {
-          setMessage({ tone: "error", text: body?.error || "Görsel yüklenemedi." });
+          setMessage({ tone: "error", text: uploadFailureText(response.status, body) });
           break;
         }
         uploaded.push(body.image);
@@ -286,13 +292,18 @@ export function CatalogStudio({ initial }: { initial: Catalog }) {
         patchProduct(product.id, { images: [...product.images, ...uploaded] });
       }
     } catch {
-      setMessage({ tone: "error", text: "Görsel yüklenemedi." });
+      setMessage({ tone: "error", text: "Bağlantı kurulamadı. Görsel sunucuya ulaşmadı." });
     } finally {
       setUploading(false);
     }
   }
 
   async function uploadCategoryImage(id: string, file: File) {
+    const problem = clientImageProblem(file);
+    if (problem) {
+      setMessage({ tone: "error", text: problem });
+      return;
+    }
     setUploading(true);
     setMessage(null);
     try {
@@ -301,12 +312,12 @@ export function CatalogStudio({ initial }: { initial: Catalog }) {
       const response = await fetch("/api/catalog/image", { method: "POST", body: form });
       const body = await response.json().catch(() => null);
       if (!response.ok || !body?.image) {
-        setMessage({ tone: "error", text: body?.error || "Görsel yüklenemedi." });
+        setMessage({ tone: "error", text: uploadFailureText(response.status, body) });
         return;
       }
       patchCategory(id, { image: body.image });
     } catch {
-      setMessage({ tone: "error", text: "Görsel yüklenemedi." });
+      setMessage({ tone: "error", text: "Bağlantı kurulamadı. Görsel sunucuya ulaşmadı." });
     } finally {
       setUploading(false);
     }

@@ -143,7 +143,7 @@ function brochureOf(value: unknown) {
 
 function imageOf(value: unknown) {
   const src = text(value, 180).split("?")[0];
-  if (!src.startsWith("/images/products/") || src.includes("..")) return "";
+  if (!/^\/(?:images|media)\/products\/[a-zA-Z0-9._-]+$/.test(src)) return "";
   return src;
 }
 

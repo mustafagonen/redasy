@@ -1,21 +1,8 @@
-import { readdir, unlink } from "fs/promises";
-import path from "path";
 import { NextResponse } from "next/server";
 import { readCatalog, writeCatalog } from "@/lib/catalogStore";
+import { sweepProductImages } from "@/lib/imageStore";
 
 export const dynamic = "force-dynamic";
-
-async function sweep(keep: Set<string>) {
-  const dir = path.join(process.cwd(), "public", "images", "products");
-  const files = await readdir(dir).catch(() => [] as string[]);
-  await Promise.all(
-    files.map(async (name) => {
-      const src = `/images/products/${name}`;
-      if (keep.has(src) || name.includes("..") || name.includes("/") || name.includes("\\")) return;
-      await unlink(path.join(dir, name)).catch(() => undefined);
-    }),
-  );
-}
 
 export async function GET() {
   const catalog = await readCatalog();
@@ -28,7 +15,13 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: "Katalog okunamadı." }, { status: 400 });
   }
   const result = await writeCatalog(body);
-  const keep = new Set(result.catalog.products.flatMap((item) => item.images));
-  await sweep(keep);
+  const keep = new Set<string>();
+  for (const product of result.catalog.products) {
+    for (const image of product.images) keep.add(image);
+  }
+  for (const category of result.catalog.categories) {
+    if (category.image) keep.add(category.image);
+  }
+  await sweepProductImages(keep);
   return NextResponse.json(result);
 }

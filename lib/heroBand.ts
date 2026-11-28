@@ -31,7 +31,9 @@ export const defaultHeroPanels: HeroPanelContent[] = [
 function imageOf(value: unknown, fallback: string) {
   if (typeof value !== "string") return fallback;
   const clean = value.split("?")[0];
-  if (!clean.startsWith("/images/home/") || clean.includes("..")) return fallback;
+  const local = /^\/images\/home\/(?:panels\/)?[a-zA-Z0-9._-]+$/;
+  const stored = /^\/media\/home\/[a-zA-Z0-9._-]+$/;
+  if (!local.test(clean) && !stored.test(clean)) return fallback;
   return clean;
 }
 

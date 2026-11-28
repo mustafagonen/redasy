@@ -1,49 +1,46 @@
-import { mkdir, writeFile, unlink } from "fs/promises";
-import path from "path";
 import { NextResponse } from "next/server";
 import { isHeroPanelId } from "@/lib/heroBand";
-import { deleteUnusedHomeImage } from "@/lib/homeImage";
 import { readHeroBand, writeHeroBand } from "@/lib/heroBandStore";
+import { deleteUnusedHomeImage } from "@/lib/homeImage";
+import { ImageUploadError, readImageFile, removeStoredImage, storeImage } from "@/lib/imageStore";
 
 export const dynamic = "force-dynamic";
 
-const types: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-};
+function fail(error: unknown) {
+  if (error instanceof ImageUploadError) return NextResponse.json({ error: error.message }, { status: error.status });
+  return NextResponse.json({ error: "Görsel kaydedilemedi. Yükleme sunucuda tamamlanamadı." }, { status: 500 });
+}
 
 export async function POST(request: Request) {
-  const form = await request.formData().catch(() => null);
-  const id = String(form?.get("id") ?? "");
-  const file = form?.get("file");
-  if (!isHeroPanelId(id) || !(file instanceof File)) {
-    return NextResponse.json({ error: "Görsel seçilemedi." }, { status: 400 });
-  }
-  const ext = types[file.type];
-  if (!ext) {
-    return NextResponse.json({ error: "Yalnızca JPG, PNG veya WebP yüklenebilir." }, { status: 400 });
-  }
-  if (file.size > 8 * 1024 * 1024) {
-    return NextResponse.json({ error: "Görsel 8 MB sınırını aşıyor." }, { status: 400 });
-  }
-
-  const name = `${id}-${Date.now()}.${ext}`;
-  const dir = path.join(process.cwd(), "public", "images", "home", "panels");
-  const target = path.join(dir, name);
-  const src = `/images/home/panels/${name}`;
-  await mkdir(dir, { recursive: true });
-  await writeFile(target, Buffer.from(await file.arrayBuffer()));
-
+  let stored = "";
   try {
+    const form = await request.formData().catch(() => null);
+    if (!form) return NextResponse.json({ error: "Görsel isteği okunamadı. Dosya 5 MB sınırını aşıyor olabilir." }, { status: 400 });
+    const id = String(form.get("id") ?? "");
+    const file = form.get("file");
+    if (!isHeroPanelId(id)) return NextResponse.json({ error: "Hangi görselin değişeceği belli değil." }, { status: 400 });
+    if (!(file instanceof File)) return NextResponse.json({ error: "Görsel seçilemedi." }, { status: 400 });
+    const image = await readImageFile(file);
+    const name = `${id}-${Date.now()}.${image.ext}`;
+    stored = await storeImage("home", name, image.bytes, image.contentType);
     const panels = await readHeroBand();
     const previous = panels.find((panel) => panel.id === id)?.image;
-    const next = panels.map((panel) => (panel.id === id ? { ...panel, image: src } : panel));
+    const next = panels.map((panel) => (panel.id === id ? { ...panel, image: stored } : panel));
     const result = await writeHeroBand(next);
-    await deleteUnusedHomeImage(previous, result.panels.map((panel) => panel.image));
-    return NextResponse.json({ image: src, firebase: result.firebase });
-  } catch {
-    await unlink(target).catch(() => undefined);
-    return NextResponse.json({ error: "Görsel kaydedilemedi." }, { status: 500 });
+    const saved = result.panels.find((panel) => panel.id === id)?.image;
+    if (result.firebase !== "ok" || saved !== stored) {
+      await removeStoredImage(stored);
+      const reason = result.firebase === "denied" ? "Kayıt yazmayı reddetti." : "Kayıt tamamlanamadı.";
+      return NextResponse.json({ error: `Görsel depoya geçti ama panele bağlanamadı. ${reason}` }, { status: 500 });
+    }
+    const keep = result.panels.map((panel) => panel.image);
+    if (previous && previous !== stored && !keep.includes(previous)) {
+      if (previous.startsWith("/media/")) await removeStoredImage(previous);
+      else await deleteUnusedHomeImage(previous, keep);
+    }
+    return NextResponse.json({ image: stored, firebase: result.firebase });
+  } catch (error) {
+    if (stored) await removeStoredImage(stored);
+    return fail(error);
   }
 }
