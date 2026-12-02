@@ -1,5 +1,7 @@
 "use client";
 
+import { Photo } from "@/components/Photo";
+import { filmClip, filmGap } from "@/lib/filmFrame";
 import type { Locale } from "@/lib/locale";
 import { ui } from "@/lib/messages";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
@@ -65,67 +67,47 @@ export function ProductGallery({ images, alt, framed = false, locale = "tr" }: {
   }
 
   if (framed) {
-    const columns = shots.length > 5 ? 4 : shots.length;
     return (
       <div>
         <div
-          className="relative aspect-[4/3] cursor-zoom-in overflow-hidden border border-line bg-paper"
+          className="relative aspect-[4/3] overflow-hidden bg-surface [container-type:size]"
           onPointerDown={onPointerDown}
           onPointerUp={onPointerUp}
         >
-          <img key={current} src={current} alt={`${alt}, ${copy.imageN(currentIndex + 1)}`} draggable={false} className="absolute inset-0 h-full w-full object-cover" />
-          {many ? (
-            <>
-              <button
-                type="button"
-                aria-label={copy.previousImage}
-                onPointerDown={(event) => event.stopPropagation()}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  step(-1);
-                }}
-                className="absolute top-1/2 left-3 grid h-9 w-9 -translate-y-1/2 place-items-center bg-ink text-lg leading-none text-on-brand"
-              >
-                ‹
-              </button>
-              <button
-                type="button"
-                aria-label={copy.nextImage}
-                onPointerDown={(event) => event.stopPropagation()}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  step(1);
-                }}
-                className="absolute top-1/2 right-3 grid h-9 w-9 -translate-y-1/2 place-items-center bg-ink text-lg leading-none text-on-brand"
-              >
-                ›
-              </button>
-            </>
-          ) : null}
-          <span className="pointer-events-none absolute right-3 bottom-3 bg-ink px-2 py-1 text-[11px] font-semibold tracking-[0.14em] text-on-brand">
+          <div className="absolute inset-0 flex">
+            {shots.map((src, imageIndex) => {
+              const active = imageIndex === currentIndex;
+              return (
+                <button
+                  key={`${src}-${imageIndex}`}
+                  type="button"
+                  aria-label={copy.imageN(imageIndex + 1)}
+                  aria-current={active ? "true" : undefined}
+                  onPointerDown={(event) => event.stopPropagation()}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    if (active || !many) setOpen(true);
+                    else setIndex(imageIndex);
+                  }}
+                  className="group relative min-w-0"
+                  style={{ flex: `${active && many ? 1.45 : 1} 1 0%`, marginRight: filmGap(imageIndex, shots.length), zIndex: active ? 2 : 0, transition: "flex-grow 700ms cubic-bezier(0.215, 0.61, 0.355, 1)" }}
+                >
+                  <span className="absolute inset-0 overflow-hidden" style={{ clipPath: filmClip(imageIndex, shots.length) }}>
+                    <Photo src={src} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover grayscale" />
+                    <Photo
+                      src={src}
+                      alt={active ? `${alt}, ${copy.imageN(imageIndex + 1)}` : ""}
+                      draggable={false}
+                      className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ease-[cubic-bezier(0.215,0.61,0.355,1)] ${active ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}
+                    />
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <span className="pointer-events-none absolute right-3 bottom-3 z-10 bg-ink px-2 py-1 text-[11px] font-semibold tracking-[0.14em] text-on-brand">
             {pad(currentIndex + 1)}/{pad(shots.length)}
           </span>
-        </div>
-
-        <div className="mt-3 grid gap-2" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
-          {shots.map((src, imageIndex) => {
-            const active = imageIndex === currentIndex;
-            return (
-              <button
-                key={`${src}-${imageIndex}`}
-                type="button"
-                aria-label={copy.imageN(imageIndex + 1)}
-                aria-current={active ? "true" : undefined}
-                onClick={() => setIndex(imageIndex)}
-                className="min-w-0 text-left"
-              >
-                <span className={`block aspect-[5/4] overflow-hidden border-2 bg-paper ${active ? "border-brand" : "border-line"}`}>
-                  <img src={src} alt="" draggable={false} className="h-full w-full object-cover" />
-                </span>
-                <span className={`mt-1.5 block text-[11px] leading-none ${active ? "font-semibold text-ink" : "text-muted"}`}>{copy.imageN(imageIndex + 1)}</span>
-              </button>
-            );
-          })}
         </div>
 
         <dialog
@@ -148,7 +130,7 @@ export function ProductGallery({ images, alt, framed = false, locale = "tr" }: {
               </button>
             </div>
             <div className="relative mt-4 min-h-0 flex-1">
-              <img src={current} alt={`${alt}, ${copy.imageN(currentIndex + 1)}`} className="h-full w-full object-contain" />
+              <Photo src={current} alt={`${alt}, ${copy.imageN(currentIndex + 1)}`} className="h-full w-full object-contain" />
               {many ? (
                 <>
                   <button type="button" aria-label={copy.previousImage} onClick={() => step(-1)} className="absolute top-1/2 left-0 grid h-10 w-10 -translate-y-1/2 place-items-center bg-white/10 text-xl leading-none">
@@ -166,7 +148,7 @@ export function ProductGallery({ images, alt, framed = false, locale = "tr" }: {
                 return (
                   <button key={`lightbox-${src}-${imageIndex}`} type="button" aria-label={copy.imageN(imageIndex + 1)} aria-current={active ? "true" : undefined} onClick={() => setIndex(imageIndex)} className="w-16 shrink-0">
                     <span className={`block h-12 overflow-hidden border-2 ${active ? "border-white" : "border-transparent opacity-60"}`}>
-                      <img src={src} alt="" className="h-full w-full object-cover" />
+                      <Photo src={src} alt="" className="h-full w-full object-cover" />
                     </span>
                   </button>
                 );
@@ -181,14 +163,14 @@ export function ProductGallery({ images, alt, framed = false, locale = "tr" }: {
   return (
     <div className="flex min-h-[420px] flex-col bg-stage sm:min-h-[520px] lg:min-h-full">
       <div className="relative min-h-[300px] flex-1">
-        <img
+        <Photo
           key={`${current}-m`}
           src={current}
           alt={alt}
           className="absolute inset-0 h-full w-full object-cover lg:hidden"
           style={{ clipPath: "polygon(0 8%, 100% 0, 100% 100%, 0 100%)" }}
         />
-        <img
+        <Photo
           key={`${current}-d`}
           src={current}
           alt=""
@@ -217,7 +199,7 @@ export function ProductGallery({ images, alt, framed = false, locale = "tr" }: {
               onClick={() => setIndex(imageIndex)}
               className={`h-16 w-[4.75rem] shrink-0 overflow-hidden border-2 bg-surface ${imageIndex === currentIndex ? "border-brand" : "border-transparent"}`}
             >
-              <img src={src} alt="" className="h-full w-full object-cover" />
+              <Photo src={src} alt="" className="h-full w-full object-cover" />
             </button>
           ))}
         </div>

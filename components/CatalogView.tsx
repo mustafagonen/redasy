@@ -1,5 +1,7 @@
 import type { CSSProperties } from "react";
 import { CategoryGlyph } from "@/components/CategoryGlyph";
+import { GroupFilm } from "@/components/GroupFilm";
+import { Photo } from "@/components/Photo";
 import { ProductGallery } from "@/components/ProductGallery";
 import {
   childrenOf,
@@ -14,16 +16,9 @@ import {
 } from "@/lib/catalog";
 import { pick, type Locale } from "@/lib/locale";
 import { phrase, ui } from "@/lib/messages";
-import { activitySummary } from "@/lib/seo";
 
 function say(copy: Copy, locale: Locale) {
   return pick(copy, locale);
-}
-
-function ActivityIntro({ category, locale }: { category: Category; locale: Locale }) {
-  const text = activitySummary(category.slug, locale, say(category.lead, locale));
-  if (!text) return null;
-  return <p data-theme="muted" className="mt-3 max-w-[68ch] text-[15px] leading-7 text-muted">{text}</p>;
 }
 
 const frames: Record<string, { src: string; alt: string }> = {
@@ -74,8 +69,8 @@ function Crumbs({ catalog, crumbs, tone, locale }: { catalog: Catalog; crumbs: C
 function Frame({ src, alt }: { src: string; alt: string }) {
   return (
     <>
-      <img src={src} alt={alt} className="absolute inset-0 h-full w-full object-cover grayscale lg:hidden" style={{ clipPath: "polygon(0 8%, 100% 0, 100% 100%, 0 100%)" }} />
-      <img src={src} alt="" className="absolute inset-0 hidden h-full w-full object-cover grayscale lg:block" style={{ clipPath: "polygon(13% 0, 100% 0, 100% 100%, 0 100%)" }} />
+      <Photo src={src} alt={alt} className="absolute inset-0 h-full w-full object-cover grayscale lg:hidden" style={{ clipPath: "polygon(0 8%, 100% 0, 100% 100%, 0 100%)" }} />
+      <Photo src={src} alt="" className="absolute inset-0 hidden h-full w-full object-cover grayscale lg:block" style={{ clipPath: "polygon(13% 0, 100% 0, 100% 100%, 0 100%)" }} />
     </>
   );
 }
@@ -83,8 +78,8 @@ function Frame({ src, alt }: { src: string; alt: string }) {
 function CardWatermark({ src }: { src: string }) {
   return (
     <span className="pointer-events-none absolute inset-0" aria-hidden>
-      <img src={src} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover grayscale opacity-[0.14]" />
-      <img
+      <Photo src={src} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover grayscale opacity-[0.14]" />
+      <Photo
         src={src}
         alt=""
         draggable={false}
@@ -130,48 +125,6 @@ function frameSrc(category: Category) {
 
 function groupShot(catalog: Catalog, group: Category, area: Category) {
   return group.image || frameSrc(group) || coverImage(catalog, group.id) || frameSrc(area) || landingShot.src;
-}
-
-function GroupFilm({
-  catalog,
-  area,
-  groups,
-  activeId,
-  locale,
-}: {
-  catalog: Catalog;
-  area: Category;
-  groups: Category[];
-  activeId: string;
-  locale: Locale;
-}) {
-  const sources = groups.map((group) => groupShot(catalog, group, area));
-
-  return (
-    <div className="grid h-[188px] overflow-hidden bg-[#1c1917] sm:h-[210px] lg:h-[228px]" style={{ gridTemplateColumns: `repeat(${groups.length}, minmax(0, 1fr))` }}>
-      {groups.map((group, index) => {
-        const active = group.id === activeId;
-        const src = sources[index];
-        return (
-          <a
-            key={group.id}
-            href={publicHref(catalog.categories, group)}
-            aria-current={active ? "page" : undefined}
-            aria-label={say(group.title, locale)}
-            className="group relative min-w-0 overflow-hidden"
-          >
-            <img src={src} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover grayscale" />
-            <img
-              src={src}
-              alt=""
-              draggable={false}
-              className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ease-[cubic-bezier(0.215,0.61,0.355,1)] ${active ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}
-            />
-          </a>
-        );
-      })}
-    </div>
-  );
 }
 
 function RootTabs({ catalog, roots, activeId, locale }: { catalog: Catalog; roots: Category[]; activeId: string; locale: Locale }) {
@@ -263,13 +216,19 @@ export function CatalogView({
     return (
       <article>
         <header>
-          <GroupFilm catalog={catalog} area={area} groups={groups} activeId={activeGroup.id} locale={locale} />
+          <GroupFilm
+            items={groups.map((group) => ({
+              id: group.id,
+              href: publicHref(catalog.categories, group),
+              label: say(group.title, locale),
+              src: groupShot(catalog, group, area),
+              current: group.id === activeGroup.id,
+            }))}
+          />
         </header>
         <section data-theme="surface" className="bg-surface">
-          <div className="mx-auto max-w-[1200px] px-5 pb-14 pt-6 sm:px-8 sm:pt-8 lg:pb-16">
-            <h1 className="font-display text-[1.7rem] font-extrabold leading-tight tracking-tight text-ink sm:text-[2.05rem]">{say(area.title, locale)}</h1>
-            <ActivityIntro category={category && category.id !== area.id ? category : area} locale={locale} />
-            <div className="mt-4"><RootTabs catalog={catalog} roots={groups} activeId={activeGroup.id} locale={locale} /></div>
+          <div className="mx-auto max-w-[1200px] px-5 pb-14 pt-5 sm:px-8 sm:pt-6 lg:pb-16">
+            <RootTabs catalog={catalog} roots={groups} activeId={activeGroup.id} locale={locale} />
             <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3 lg:mt-6">
             {listed.length ? (
               listed.map((product, index) => (

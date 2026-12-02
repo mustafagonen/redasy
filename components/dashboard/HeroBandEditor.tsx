@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { Photo } from "@/components/Photo";
 import { type HeroCopy, type HeroPanelContent, type HeroPanelId } from "@/lib/heroBand";
 import { clientImageProblem, uploadFailureText } from "@/lib/imageRules";
 
@@ -154,7 +155,7 @@ export function HeroBandEditor({ initialPanels }: { initialPanels: HeroPanelCont
             return (
               <article key={panel.id} className="rounded-2xl border border-[#ececec] bg-white p-5 shadow-[0_10px_30px_rgba(26,26,26,0.04)] sm:p-6">
                 <div className="flex flex-wrap items-center gap-4">
-                  <img src={panel.image} alt="" className="h-16 w-24 rounded-xl object-cover" />
+                  <Photo src={panel.image} alt="" className="h-16 w-24 rounded-xl object-cover" />
                   <div className="min-w-0 flex-1">
                     <p className="text-[11px] font-bold tracking-[0.08em] text-brand">0{index + 1}</p>
                     <h2 className="truncate font-display text-lg font-bold text-ink">{panel.tr.title || "Başlıksız görsel"}</h2>

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { CategoryGlyph } from "@/components/CategoryGlyph";
+import { Photo } from "@/components/Photo";
 import { categoryIcons } from "@/lib/categoryIcons";
 import { clientImageProblem, uploadFailureText } from "@/lib/imageRules";
 import {
@@ -708,7 +709,7 @@ function CategoryEditor({
               <p className="text-[12px] font-semibold text-ink">Sekme görseli</p>
               <p className="mt-1 text-sm text-muted">Üst şeritte bu sekmenin yarısında görünür.</p>
               <div className="mt-2 flex items-center gap-3">
-                {category.image ? <img src={category.image} alt="" className="h-16 w-28 rounded-xl object-cover" /> : <span className="grid h-16 w-28 place-items-center rounded-xl bg-[#ececee] text-[11px] font-semibold text-muted">Görsel yok</span>}
+                {category.image ? <Photo src={category.image} alt="" className="h-16 w-28 rounded-xl object-cover" /> : <span className="grid h-16 w-28 place-items-center rounded-xl bg-[#ececee] text-[11px] font-semibold text-muted">Görsel yok</span>}
                 <label className="cursor-pointer rounded-full bg-[#ececee] px-4 py-2 text-sm font-semibold text-ink">
                   {uploading ? "Yükleniyor" : category.image ? "Değiştir" : "Görsel seç"}
                   <input
@@ -936,7 +937,7 @@ function ProductEditor({
           <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {product.images.map((src, index) => (
               <li key={src} className="overflow-hidden rounded-xl bg-[#ececee]">
-                <img src={src} alt="" className="aspect-[4/3] w-full object-cover" />
+                <Photo src={src} alt="" className="aspect-[4/3] w-full object-cover" />
                 <div className="flex items-center justify-between px-2 py-1">
                   <span className="text-[11px] font-semibold text-muted">{index === 0 ? "Kapak" : index + 1}</span>
                   <span className="flex">

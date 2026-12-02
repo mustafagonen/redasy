@@ -1,14 +1,16 @@
 "use client";
 
 import { ContactForm } from "@/components/ContactForm";
+import { Photo } from "@/components/Photo";
 import { Logo } from "@/components/Logo";
 import { publicPhones, telHref, type ContactInfo } from "@/lib/contact";
 import { blockColorStyle, type HomeBlock } from "@/lib/homeBlocks";
 import { type HeroPanelContent } from "@/lib/heroBand";
 import { localized, type Locale } from "@/lib/locale";
+import { filmClip, filmCut } from "@/lib/filmFrame";
 import { phrase, ui } from "@/lib/messages";
 import { type StageStep } from "@/lib/stageSteps";
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, FocusEvent, PointerEvent, ReactNode } from "react";
 import { MotionConfig, animate, motion, useInView, useMotionValue, useTransform, type Transition } from "motion/react";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 
@@ -48,13 +50,13 @@ function enter(mode: MotionMode, from: Shift, delay = 0, duration = 0.72) {
 
 const seen = { once: true, margin: "0px 0px -8% 0px" } as const;
 
-const cut = "min(14cqw, 24cqh)";
+const cut = filmCut;
+const filmGrow = 2.25;
+const filmEase = "cubic-bezier(0.22, 1, 0.36, 1)";
+const filmMs = 780;
+const filmCaption = "8.5rem";
 
-function clip(index: number, count: number) {
-  const topLeft = index === 0 ? "0 0" : `${cut} 0`;
-  const bottomRight = index === count - 1 ? "100% 100%" : `calc(100% - ${cut}) 100%`;
-  return `polygon(${topLeft}, 100% 0, ${bottomRight}, 0 100%)`;
-}
+const clip = filmClip;
 
 function rise(delay = 0, duration = 0.72): Transition {
   return { duration, delay, ease: EASE };
@@ -135,61 +137,10 @@ function BlockSection({
   const mark = selected ? "outline outline-2 outline-[#2563eb] outline-offset-[-2px]" : "";
   if (block.kind === "film") {
     return (
-      <section id={primary ? "faaliyet" : undefined} data-block={block.id} data-theme="surface" style={style} className={`motion-root bg-surface lg:flex lg:h-[calc(100dvh-6.5rem-1px+8rem-15.75rem)] lg:flex-col lg:overflow-hidden ${mark}`}>
+      <section id={primary ? "faaliyet" : undefined} data-block={block.id} data-theme="surface" style={style} className={`motion-root relative flex h-[calc(100dvh-6.5rem-1px)] flex-col overflow-hidden bg-surface ${mark}`}>
         <FilmTouch panels={panels} columns={1} label={copy.film} locale={locale} />
         <FilmTouch panels={panels} columns={2} label={copy.film} locale={locale} />
-        <div className="hidden min-h-0 flex-1 [container-type:size] lg:flex">
-          {panels.map((panel, index) => (
-            <FilmLink
-              key={panel.id}
-              href={panel.href}
-              label={panel.alt || panel.title}
-              className="group relative min-w-0 flex-[1_1_0%] transition-[flex-grow] duration-700 ease-[cubic-bezier(0.215,0.61,0.355,1)] hover:z-10 hover:grow-[1.72]"
-              style={index < panels.length - 1 ? { marginRight: `calc(0.65vw - ${cut})` } : undefined}
-            >
-              <div className="absolute inset-0 overflow-hidden" style={{ clipPath: clip(index, panels.length) }}>
-                <div
-                  className={`pointer-events-none absolute top-0 left-1/2 h-full -translate-x-1/2 ${panel.id === "mobil" ? "w-[58cqw]" : ""}`}
-                  style={panel.id === "mobil" ? undefined : { width: "calc(35.73cqw + min(15.3cqw, 26.24cqh) + 10px)" }}
-                >
-                  <img
-                    src={panel.image}
-                    alt=""
-                    aria-hidden
-                    draggable={false}
-                    className="absolute inset-0 h-full w-full object-cover grayscale"
-                  />
-                  <img
-                    src={panel.image}
-                    alt={panel.alt}
-                    draggable={false}
-                    className="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-700 ease-[cubic-bezier(0.215,0.61,0.355,1)] group-hover:opacity-100"
-                  />
-                </div>
-              </div>
-            </FilmLink>
-          ))}
-        </div>
-        <div data-theme="caption" className="hidden h-[5.25rem] shrink-0 bg-caption lg:block">
-          <div className="grid h-full grid-cols-4">
-            {panels.map((panel, index) => (
-              <div
-                key={panel.id}
-                className={`relative flex min-w-0 items-center ${index === 0 ? "pl-3 pr-1 sm:pl-5 sm:pr-2" : index === panels.length - 1 ? "pl-3 pr-2 sm:pl-6 sm:pr-5" : "pl-3 pr-1 sm:pl-6 sm:pr-2"}`}
-              >
-                {index > 0 ? (
-                  <motion.span
-                    data-theme="caption-line"
-                    className="absolute inset-y-3.5 left-0 w-px origin-top bg-caption-line"
-                    aria-hidden
-                    {...enter(mode, { scaleY: 0 }, 0.42 + index * 0.08, 0.55)}
-                  />
-                ) : null}
-                <Caption title={panel.title} text={panel.text} singleLine delay={0.5 + index * 0.08} />
-              </div>
-            ))}
-          </div>
-        </div>
+        <FilmDesktop panels={panels} />
       </section>
     );
   }
@@ -249,12 +200,13 @@ function BlockSection({
             className="max-md:order-first overflow-hidden rounded-[1.4rem] shadow-[0_18px_40px_rgba(0,0,0,0.16)]"
             {...enter(mode, { opacity: 0, y: 20 }, 0.12, 0.9)}
           >
-            <motion.img
-              src="/images/home/atolye.jpg"
-              alt={phrase("Atölyede kaynak yapan iki çalışan", locale)}
-              className="aspect-[16/11] w-full object-cover"
-              {...enter(mode, { scale: 1.06 }, 0.12, 1.25)}
-            />
+            <motion.div className="h-full w-full" {...enter(mode, { scale: 1.06 }, 0.12, 1.25)}>
+              <Photo
+                src="/images/home/atolye.jpg"
+                alt={phrase("Atölyede kaynak yapan iki çalışan", locale)}
+                className="aspect-[16/11] w-full object-cover"
+              />
+            </motion.div>
           </motion.div>
         </div>
       </section>
@@ -392,29 +344,134 @@ function BlockSection({
 
 type FilmPanel = { id: string; image: string; href: string; alt: string; title: string; text: string };
 
+function filmFlex(index: number, count: number, active: number | null, animate: boolean): CSSProperties {
+  return {
+    flexGrow: active === index ? filmGrow : 1,
+    flexShrink: 1,
+    flexBasis: "0%",
+    marginRight: index < count - 1 ? `calc(0.65vw - ${cut})` : undefined,
+    zIndex: active === index ? 2 : 0,
+    transition: animate ? `flex-grow ${filmMs}ms ${filmEase}` : undefined,
+  };
+}
+
+function captionFrame(index: number, count: number): CSSProperties {
+  if (index === count - 1) return { width: "100%" };
+  return { width: `calc(100% - ${cut} + 0.65vw + 1px)` };
+}
+
+function FilmDesktop({ panels }: { panels: FilmPanel[] }) {
+  const [active, setActive] = useState<number | null>(null);
+  const count = panels.length;
+
+  function leave(event: PointerEvent<HTMLDivElement> | FocusEvent<HTMLDivElement>) {
+    const next = event.relatedTarget;
+    if (next instanceof Node && event.currentTarget.contains(next)) return;
+    setActive(null);
+  }
+
+  return (
+    <>
+      <div className="relative hidden min-h-0 flex-1 [container-type:size] lg:block">
+        <div className="pointer-events-none flex h-full">
+          {panels.map((panel, index) => (
+            <div key={panel.id} className="relative min-w-0" style={filmFlex(index, count, active, true)}>
+              <div className="absolute inset-0 overflow-hidden" style={{ clipPath: clip(index, count) }}>
+                <div
+                  className="absolute top-0 left-1/2 h-full -translate-x-1/2"
+                  style={{ width: `max(100%, ${panel.id === "mobil" ? "58cqw" : "calc(35.73cqw + min(15.3cqw, 26.24cqh) + 10px)"})` }}
+                >
+                  <Photo
+                    src={panel.image}
+                    alt=""
+                    aria-hidden
+                    draggable={false}
+                    className="absolute inset-0 h-full w-full object-cover grayscale"
+                  />
+                  <Photo
+                    src={panel.image}
+                    alt=""
+                    draggable={false}
+                    className="absolute inset-0 h-full w-full object-cover transition-opacity"
+                    style={{
+                      opacity: active === index ? 1 : 0,
+                      transitionDuration: `${filmMs}ms`,
+                      transitionTimingFunction: filmEase,
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="pointer-events-none absolute top-full right-0 left-0 flex" style={{ height: filmCaption }}>
+          {panels.map((panel, index) => (
+            <div key={panel.id} className="relative min-w-0" style={filmFlex(index, count, active, true)}>
+              <div
+                data-theme="caption"
+                className={`flex h-full min-w-0 items-center overflow-hidden bg-caption ${index === 0 ? "pl-5 pr-3" : index === count - 1 ? "pr-5 pl-3" : "px-4"}`}
+                style={captionFrame(index, count)}
+              >
+                <Caption title={panel.title} text={panel.text} singleLine active={active === index} delay={index * 0.04} />
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="absolute inset-x-0 top-0 z-20 flex" style={{ height: `calc(100% + ${filmCaption})` }} onPointerLeave={leave} onBlur={leave}>
+          {panels.map((panel, index) => (
+            <FilmLink
+              key={panel.id}
+              href={panel.href}
+              label={panel.alt || panel.title}
+              className="block h-full min-w-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand"
+              style={filmFlex(index, count, active, false)}
+              onPointerEnter={() => setActive(index)}
+              onFocus={() => setActive(index)}
+            />
+          ))}
+        </div>
+      </div>
+      <div className="hidden shrink-0 lg:block" style={{ height: filmCaption }} aria-hidden />
+    </>
+  );
+}
+
 function FilmLink({
   href,
   label,
   className,
   style,
   children,
+  onPointerEnter,
+  onFocus,
 }: {
   href: string;
   label: string;
   className?: string;
   style?: CSSProperties;
-  children: ReactNode;
+  children?: ReactNode;
+  onPointerEnter?: () => void;
+  onFocus?: () => void;
 }) {
   if (!href) {
     return (
-      <div className={className} style={style}>
+      <div className={className} style={style} onPointerEnter={onPointerEnter} onFocus={onFocus}>
         {children}
       </div>
     );
   }
   const external = /^https?:\/\//i.test(href);
   return (
-    <a href={href} aria-label={label} className={className} style={style} target={external ? "_blank" : undefined} rel={external ? "noreferrer" : undefined}>
+    <a
+      href={href}
+      aria-label={label}
+      className={className}
+      style={style}
+      target={external ? "_blank" : undefined}
+      rel={external ? "noreferrer" : undefined}
+      onPointerEnter={onPointerEnter}
+      onFocus={onFocus}
+    >
       {children}
     </a>
   );
@@ -446,11 +503,11 @@ function FilmTouch({ panels, columns, label, locale }: { panels: FilmPanel[]; co
   }
 
   return (
-    <div className={columns === 1 ? "relative md:hidden" : "hidden md:block lg:hidden"}>
+    <div className={columns === 1 ? "relative flex min-h-0 flex-1 flex-col md:hidden" : "hidden min-h-0 flex-1 flex-col md:flex lg:hidden"}>
       <div
         ref={scroller}
         onScroll={sync}
-        className="snap-row flex"
+        className="snap-row flex min-h-0 flex-1"
         tabIndex={0}
         role="region"
         aria-roledescription="carousel"
@@ -467,8 +524,8 @@ function FilmTouch({ panels, columns, label, locale }: { panels: FilmPanel[]; co
         }}
       >
         {pages.map((group, pageIndex) => (
-          <article key={group.map((item) => item.id).join("-")} className="snap-page w-full min-w-full shrink-0" aria-hidden={pageIndex !== page}>
-            <div className={`relative overflow-hidden ${columns === 1 ? "h-[62vh] max-h-[520px] min-h-[300px]" : "h-[46vh] max-h-[460px] min-h-[340px]"}`}>
+          <article key={group.map((item) => item.id).join("-")} className="snap-page flex h-full min-h-0 w-full min-w-full shrink-0 flex-col" aria-hidden={pageIndex !== page}>
+            <div className="relative min-h-0 flex-1 overflow-hidden">
               {columns === 1 ? (
                 <FilmFrame panel={group[0]} active={pageIndex === page} clip="polygon(0 0, 100% 0, 100% 100%, 0 100%)" />
               ) : (
@@ -489,18 +546,35 @@ function FilmTouch({ panels, columns, label, locale }: { panels: FilmPanel[]; co
                   {locale === "ar" ? "اسحب" : locale === "en" ? "Swipe" : "Kaydır"} <span className="nudge">→</span>
                 </div>
               ) : null}
+              {columns === 1 && pageIndex === page ? (
+                <div className="absolute bottom-4 left-4 z-20 flex items-center gap-1 rounded-full bg-ink/75 py-1 pr-2 pl-1 text-on-brand">
+                  <button type="button" aria-label={copy.previousImage} disabled={page === 0} onClick={() => go(page - 1)} className="grid h-10 w-10 place-items-center rounded-full text-lg leading-none disabled:opacity-30">
+                    <span aria-hidden>←</span>
+                  </button>
+                  <button type="button" aria-label={copy.nextImage} disabled={page === pages.length - 1} onClick={() => go(page + 1)} className="grid h-10 w-10 place-items-center rounded-full text-lg leading-none disabled:opacity-30">
+                    <span aria-hidden>→</span>
+                  </button>
+                  <div className="flex items-center pl-1" role="tablist" aria-label={copy.film}>
+                    {pages.map((group, index) => (
+                      <button key={group[0].id} type="button" role="tab" aria-selected={index === page} aria-label={copy.imageN(index + 1)} onClick={() => go(index)} className="grid h-10 w-6 place-items-center">
+                        <span className={`block h-2 rounded-full transition-all duration-300 ${index === page ? "w-5 bg-on-brand" : "w-2 bg-on-brand/40"}`} />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
             </div>
-            <div data-theme="caption" className={`grid bg-caption ${columns === 2 ? "grid-cols-2" : ""}`}>
+            <div data-theme="caption" className={`grid shrink-0 bg-caption ${columns === 2 ? "grid-cols-2" : ""}`}>
               {group.map((panel, index) => {
                 const order = panels.findIndex((item) => item.id === panel.id) + 1;
                 return (
-                  <div key={panel.id} className={columns === 2 ? (index === 0 ? "py-5 pr-6 pl-8" : "py-5 pr-8 pl-8") : "px-5 pt-4 pb-5"}>
-                    <p data-theme="brand" className="text-[11px] font-semibold tracking-[0.2em] text-brand">
+                  <div key={panel.id} className={columns === 2 ? (index === 0 ? "py-7 pr-6 pl-8" : "py-7 pr-8 pl-8") : "px-5 py-6"}>
+                    <p data-theme="brand" className="text-[13px] font-semibold tracking-[0.2em] text-brand">
                       {String(order).padStart(2, "0")}
                       <span data-theme="soft" className="text-soft"> / {String(panels.length).padStart(2, "0")}</span>
                     </p>
-                    <h2 data-theme="ink" className="mt-1.5 font-display text-[1.05rem] font-bold uppercase leading-tight text-ink md:text-lg">{panel.title}</h2>
-                    <p data-theme="muted" className="mt-1.5 text-[13px] leading-5 text-muted md:text-sm md:leading-6">{panel.text}</p>
+                    <h2 data-theme="ink" className="mt-1.5 font-display text-[1.175rem] font-bold uppercase leading-tight text-ink md:text-[1.25rem]">{panel.title}</h2>
+                    <p data-theme="muted" className="mt-1.5 text-[15px] leading-6 text-muted">{panel.text}</p>
                   </div>
                 );
               })}
@@ -508,24 +582,7 @@ function FilmTouch({ panels, columns, label, locale }: { panels: FilmPanel[]; co
           </article>
         ))}
       </div>
-      {columns === 1 ? (
-        <div className="absolute left-4 z-20 flex items-center gap-1 rounded-full bg-ink/75 py-1 pr-2 pl-1 text-on-brand" style={{ top: "calc(max(300px, min(62vh, 520px)) - 5.75rem)" }}>
-          <button type="button" aria-label={copy.previousImage} disabled={page === 0} onClick={() => go(page - 1)} className="grid h-10 w-10 place-items-center rounded-full text-lg leading-none disabled:opacity-30">
-            <span aria-hidden>←</span>
-          </button>
-          <button type="button" aria-label={copy.nextImage} disabled={page === pages.length - 1} onClick={() => go(page + 1)} className="grid h-10 w-10 place-items-center rounded-full text-lg leading-none disabled:opacity-30">
-            <span aria-hidden>→</span>
-          </button>
-          <div className="flex items-center pl-1" role="tablist" aria-label={copy.film}>
-            {pages.map((group, index) => (
-              <button key={group[0].id} type="button" role="tab" aria-selected={index === page} aria-label={copy.imageN(index + 1)} onClick={() => go(index)} className="grid h-10 w-6 place-items-center">
-                <span className={`block h-2 rounded-full transition-all duration-300 ${index === page ? "w-5 bg-on-brand" : "w-2 bg-on-brand/40"}`} />
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : null}
-      <div data-theme="caption" className={`items-center justify-between gap-4 bg-caption px-8 pt-3 pb-5 ${columns === 1 ? "hidden" : "flex"}`}>
+      <div data-theme="caption" className={`shrink-0 items-center justify-between gap-4 bg-caption px-8 py-4 ${columns === 1 ? "hidden" : "flex"}`}>
         <div className="flex items-center gap-2" role="tablist" aria-label={copy.film}>
           {pages.map((group, index) => (
             <button
@@ -558,8 +615,8 @@ function FilmFrame({ panel, active, clip }: { panel: FilmPanel; active: boolean;
   return (
     <div className="absolute inset-0 overflow-hidden" style={{ clipPath: clip }}>
       <FilmLink href={panel.href} label={panel.alt || panel.title} className="absolute inset-0 block">
-        <img src={panel.image} alt="" aria-hidden draggable={false} className="absolute inset-0 h-full w-full object-cover grayscale" />
-        <img
+        <Photo src={panel.image} alt="" aria-hidden draggable={false} className="absolute inset-0 h-full w-full object-cover grayscale" />
+        <Photo
           src={panel.image}
           alt=""
           draggable={false}
@@ -655,20 +712,19 @@ function Arrow({ className = "" }: { className?: string }) {
   );
 }
 
-function Caption({ title, text, singleLine = false, delay = 0 }: { title: string; text: string; singleLine?: boolean; delay?: number }) {
-  const mode = useContext(MotionModeContext);
+function Caption({ title, text, singleLine = false, delay = 0, active = false }: { title: string; text: string; singleLine?: boolean; delay?: number; active?: boolean }) {
   return (
-    <motion.div className="group flex items-center justify-between gap-2" {...enter(mode, { opacity: 0, y: 12 }, delay, 0.6)}>
+    <div className="film-caption flex w-full min-w-0 items-center justify-between gap-2" style={{ animationDelay: `${delay}s` }}>
       <div className="min-w-0">
-        <h2 data-theme="ink" className={singleLine ? "truncate text-[12px] font-bold uppercase leading-4 tracking-[0.01em] text-ink sm:text-[14px] sm:leading-5" : "text-[13px] font-bold uppercase leading-5 tracking-[0.04em] text-ink"}>
+        <h2 data-theme="ink" className={singleLine ? "truncate text-[12px] font-bold uppercase leading-4 tracking-[0.01em] text-ink sm:text-[14px] sm:leading-5" : "text-[15px] font-bold uppercase leading-5 tracking-[0.04em] text-ink"}>
           {title}
         </h2>
-        <p data-theme="muted" className={singleLine ? "mt-0.5 truncate text-[11px] leading-4 tracking-[-0.032em] text-muted sm:mt-1 sm:text-[12px] sm:leading-5" : "mt-1 max-w-[28ch] text-[13px] leading-5 text-muted"}>
+        <p data-theme="muted" className={singleLine ? "mt-0.5 truncate text-[11px] leading-4 tracking-[-0.032em] text-muted sm:text-[12px] sm:leading-5" : "mt-1 max-w-[28ch] text-[15px] leading-6 text-muted"}>
           {text}
         </p>
       </div>
-      <Arrow className="transition duration-300 group-hover:translate-x-1" />
-    </motion.div>
+      <Arrow className={`transition duration-300 ${active ? "translate-x-1" : ""}`} />
+    </div>
   );
 }
 

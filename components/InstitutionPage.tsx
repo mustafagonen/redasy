@@ -1,3 +1,4 @@
+import { Photo } from "@/components/Photo";
 import type { ContactInfo } from "@/lib/contact";
 import type { HeroPanelContent, HeroPanelId } from "@/lib/heroBand";
 import { pick, type Locale } from "@/lib/locale";
@@ -57,13 +58,13 @@ export function InstitutionPage({ page, pages, contact, heroPanels, locale = "tr
             </p>
           </div>
           <div className="relative min-h-[340px] bg-brand sm:min-h-[440px] lg:min-h-full">
-            <img
+            <Photo
               src={frame.src}
               alt={frame.alt}
               className={`absolute inset-0 h-full w-full object-cover lg:hidden ${frame.gray ? "grayscale" : ""}`}
               style={{ clipPath: "polygon(0 10%, 100% 0, 100% 100%, 0 100%)", objectPosition: frame.focus }}
             />
-            <img
+            <Photo
               src={frame.src}
               alt=""
               className={`absolute inset-0 hidden h-full w-full object-cover lg:block ${frame.gray ? "grayscale" : ""}`}
@@ -144,7 +145,7 @@ function Study({ kind, shot, mark }: { kind: 0 | 1 | 2; shot: { src: string; gra
           <span className="absolute bottom-6 left-6 text-[11px] font-semibold tracking-[0.28em] text-on-brand/50">{mark}</span>
         </div>
         <div className="relative min-h-[280px]">
-          <img src={shot.src} alt="" className={`absolute inset-0 h-full w-full object-cover ${tone}`} style={{ objectPosition: shot.focus, clipPath: "polygon(14% 0, 100% 0, 100% 100%, 0 100%)" }} />
+          <Photo src={shot.src} alt="" className={`absolute inset-0 h-full w-full object-cover ${tone}`} style={{ objectPosition: shot.focus, clipPath: "polygon(14% 0, 100% 0, 100% 100%, 0 100%)" }} />
         </div>
       </div>
     );
@@ -153,7 +154,7 @@ function Study({ kind, shot, mark }: { kind: 0 | 1 | 2; shot: { src: string; gra
   if (kind === 2) {
     return (
       <div data-theme="slate" className="absolute inset-0 bg-slate" aria-hidden>
-        <img
+        <Photo
           src={shot.src}
           alt=""
           className={`absolute inset-0 h-[78%] w-full object-cover ${tone}`}
@@ -179,7 +180,7 @@ function Study({ kind, shot, mark }: { kind: 0 | 1 | 2; shot: { src: string; gra
         backgroundSize: "46px 46px",
       }}
     >
-      <img
+      <Photo
         src={shot.src}
         alt=""
         className={`absolute bottom-10 left-7 top-10 w-[58%] object-cover sm:left-10 sm:w-[62%] ${tone}`}

@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "postinstall": "node scripts/patch-flight-stack.js"
   },
   "dependencies": {
     "@netlify/blobs": "^11.1.12",
