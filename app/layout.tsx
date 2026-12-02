@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, Montserrat } from "next/font/google";
 import "./globals.css";
+import { DropNetlifyBadge } from "@/components/DropNetlifyBadge";
 import { FirebaseAnalytics } from "@/components/FirebaseAnalytics";
 import { getLocale } from "@/lib/getLocale";
 import { ui } from "@/lib/messages";
@@ -49,6 +50,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const locale = await getLocale();
   return (
     <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} className={`${inter.variable} ${montserrat.variable}`}>
+      <head>
+        <DropNetlifyBadge />
+      </head>
       <body className="min-h-screen bg-white font-sans text-ink antialiased">
         <FirebaseAnalytics />
         {children}
